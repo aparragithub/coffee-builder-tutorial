@@ -1,0 +1,131 @@
+<!-- DOCTYPE indica que usamos HTML5. Sin él, algunos navegadores pueden aplicar reglas antiguas. -->
+<!DOCTYPE html>
+<!-- lang="es" describe el idioma visible de la página para lectores de pantalla y buscadores. -->
+<html lang="es">
+<head>
+  <!-- head contiene datos para el navegador; no es el contenido principal que ve la persona. -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prepara tu café</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- header presenta la página. Se usa para contenido introductorio que ayuda a entender
+       inmediatamente dónde estamos y qué podemos hacer. No debe confundirse con head. -->
+  <header class="site-header">
+    <h1>Prepara tu café</h1>
+    <p>Crea una bebida, consulta sus ingredientes y aprende cómo se calcula su precio.</p>
+  </header>
+
+  <main class="coffee-app">
+    <section class="instructions" aria-labelledby="instructions-title">
+      <h2 id="instructions-title">Cómo funciona</h2>
+      <!-- ol crea una lista ordenada: comunica que los pasos tienen una secuencia. Cada li es un
+           elemento de la lista. ul sería mejor cuando el orden no importa, como una lista de extras. -->
+      <ol>
+        <li>Elige una bebida, un tamaño y, cuando la receta lo permita, si quieres leche.</li>
+        <li>Añade los extras que quieras.</li>
+        <li>Observa cómo se actualizan al instante la taza y el total.</li>
+      </ol>
+    </section>
+
+    <section class="builder" aria-label="Preparador de café">
+      <div class="controls-panel">
+        <!-- form agrupa datos que forman una unidad. Aquí no se envía a un servidor, pero form.reset()
+             podrá devolver todos sus controles a los valores marcados inicialmente en el HTML. -->
+        <form id="coffee-form">
+          <!-- fieldset agrupa controles relacionados y legend nombra la pregunta de forma accesible. -->
+          <fieldset class="option-group">
+             <legend>Bebida</legend>
+            <!-- Los radio con el mismo name permiten UNA sola elección. value es la clave que JS usa
+                 para buscar nombre y precio. checked define la selección inicial. -->
+            <label><input type="radio" name="drink" value="espresso"> Espresso</label>
+            <label><input type="radio" name="drink" value="americano"> Americano</label>
+            <label><input type="radio" name="drink" value="latte" checked> Latte</label>
+             <label><input type="radio" name="drink" value="cappuccino"> Capuchino</label>
+             <label><input type="radio" name="drink" value="mocha"> Moca</label>
+          </fieldset>
+
+          <fieldset class="option-group">
+             <legend>Tamaño</legend>
+             <label><input type="radio" name="size" value="small"> Pequeño</label>
+             <label><input type="radio" name="size" value="medium" checked> Mediano</label>
+             <label><input type="radio" name="size" value="large"> Grande</label>
+          </fieldset>
+
+          <fieldset class="option-group">
+             <legend>Leche</legend>
+             <!-- La ausencia de leche también necesita un radio propio: así la elección es explícita,
+                  puede mostrarse en el resumen y participa en el mismo grupo exclusivo que las leches. -->
+             <label><input type="radio" name="milk" value="none"> Sin leche</label>
+             <label><input type="radio" name="milk" value="whole" checked> Leche entera</label>
+             <label><input type="radio" name="milk" value="skim"> Leche descremada</label>
+             <label><input type="radio" name="milk" value="oat"> Leche de avena</label>
+             <label><input type="radio" name="milk" value="almond"> Leche de almendras</label>
+          </fieldset>
+
+          <fieldset class="option-group extras-group">
+             <legend>Extras</legend>
+            <!-- Cada checkbox es independiente, por lo que se pueden elegir varios. name permite
+                 encontrarlos como grupo y value vuelve a ser la clave compartida con JavaScript. -->
+             <label><input type="checkbox" name="extra" value="extraShot"> Dosis adicional de espresso</label>
+             <label><input type="checkbox" name="extra" value="vanilla"> Jarabe de vainilla</label>
+             <label><input type="checkbox" name="extra" value="caramel"> Jarabe de caramelo</label>
+             <label><input type="checkbox" name="extra" value="whippedCream"> Crema batida</label>
+          </fieldset>
+
+          <!-- button crea una acción. type="button" evita el comportamiento predeterminado de enviar
+               el formulario y recargar la página; aquí solo queremos ejecutar el reinicio con JS. -->
+           <button id="reset-button" type="button">Restablecer pedido</button>
+        </form>
+      </div>
+
+      <!-- aria-live anuncia cambios del resumen sin interrumpir bruscamente a quien usa lector de pantalla. -->
+      <section class="preview-panel" aria-live="polite">
+         <h2>Tu bebida</h2>
+        <div class="drink-stage">
+          <!-- La bebida sigue siendo HTML/CSS: JavaScript solo cambia clases; no usa imágenes. -->
+          <div id="cup" class="cup medium latte whole">
+            <div id="cream-layer" class="cream-layer hidden"></div>
+            <div class="foam-layer"></div>
+            <div class="milk-layer"></div>
+            <div class="coffee-layer"></div>
+          </div>
+          <div class="saucer"></div>
+        </div>
+        <div class="summary">
+           <h3 id="drink-name">Latte mediano</h3>
+           <p id="milk-summary">Preparado con leche entera</p>
+           <p id="extras-summary">Sin extras</p>
+          <!-- El texto inicial no contiene un precio: JS lo calcula al cargar para conservar una
+               sola fuente de verdad y evitar incluso un valor provisional duplicado en HTML. -->
+           <p class="total-label">Total: <strong id="total-price">Calculando...</strong></p>
+        </div>
+      </section>
+    </section>
+
+    <section class="price-reference" aria-labelledby="prices-title">
+       <h2 id="prices-title">Referencia de precios (USD)</h2>
+       <p>Los precios de las bebidas son la base. El tamaño, la leche y los extras se suman por separado. Todos los importes están expresados en USD.</p>
+      <!-- table representa datos relacionados en filas y columnas. thead contiene los encabezados y
+           tbody los datos. tr es una fila, th una celda de encabezado y td una celda de datos.
+           Dejamos los tbody vacíos: JS crea sus filas desde los mismos objetos usados para calcular,
+           evitando mantener dos fuentes de verdad con precios que podrían quedar desincronizados. -->
+      <div class="tables-grid">
+         <table><caption>Bebidas</caption><thead><tr><th scope="col">Opción</th><th scope="col">Precio base (USD)</th></tr></thead><tbody id="drink-prices"></tbody></table>
+         <table><caption>Tamaños</caption><thead><tr><th scope="col">Opción</th><th scope="col">Costo adicional (USD)</th></tr></thead><tbody id="size-prices"></tbody></table>
+         <table><caption>Leches</caption><thead><tr><th scope="col">Opción</th><th scope="col">Costo adicional (USD)</th></tr></thead><tbody id="milk-prices"></tbody></table>
+         <table><caption>Extras</caption><thead><tr><th scope="col">Opción</th><th scope="col">Costo adicional (USD)</th></tr></thead><tbody id="extra-prices"></tbody></table>
+      </div>
+    </section>
+  </main>
+
+  <!-- footer cierra la página con información secundaria sobre el proyecto. Se usa fuera de main
+       porque no forma parte de la tarea principal de construir la bebida. -->
+  <footer class="site-footer">
+     <p>Creado como un proyecto de HTML, CSS y JavaScript para principiantes.</p>
+  </footer>
+  <!-- Al estar al final, el DOM anterior ya existe cuando JavaScript intenta encontrar elementos. -->
+  <script src="script.js"></script>
+</body>
+</html>

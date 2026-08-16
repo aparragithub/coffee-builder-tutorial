@@ -1,0 +1,80 @@
+<!-- Esta tercera evolución mantiene HTML y JavaScript vanilla, pero Tailwind resuelve la presentación general. -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prepara tu café con Tailwind</title>
+
+  <!--
+    Tailwind CSS 4 se carga con Play CDN. Esta modalidad analiza el documento en el navegador y
+    está pensada SOLO para desarrollo, aprendizaje y prototipos; no debe usarse en producción.
+    Las clases aparecen completas y literales, incluso en script.js, para que el motor pueda reconocerlas.
+  -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- El CSS propio se carga después y se limita al dibujo que Tailwind no conoce: la taza. -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen bg-stone-100 font-sans leading-relaxed text-stone-800">
+  <header class="bg-amber-950 px-4 py-8 text-center text-white">
+    <h1 class="text-4xl font-bold tracking-tight">Prepara tu café</h1>
+    <p class="mx-auto mt-2 max-w-2xl text-lg text-amber-100">Crea una bebida y descubre cómo un catálogo de JavaScript genera la interfaz y calcula el precio.</p>
+  </header>
+
+  <!-- max-w-6xl limita el ancho; mx-auto centra; px-4 y py-8 añaden espacio. -->
+  <main class="mx-auto max-w-6xl px-4 py-8">
+    <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="instructions-title">
+      <h2 id="instructions-title" class="text-2xl font-bold">Cómo funciona</h2>
+      <ol class="mt-3 list-decimal space-y-1 pl-6">
+        <li>Elige una bebida, un tamaño y una leche permitida por la receta.</li>
+        <li>Añade los extras que quieras.</li>
+        <li>Observa cómo se actualizan la taza, el resumen y el total.</li>
+      </ol>
+      <p class="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"><strong>Diferencia de esta evolución:</strong> antes, HTML declaraba cada opción. Ahora JavaScript posee los datos y crea los controles. La ventaja es una única fuente de verdad; el costo es que sin JavaScript no aparecen los controles y el programa tiene más responsabilidad.</p>
+    </section>
+
+    <!-- grid-cols-1 usa una columna. Desde lg (1024 px), lg:grid-cols-12 crea la distribución amplia. -->
+    <section class="mb-6 grid grid-cols-1 overflow-hidden rounded-2xl bg-white shadow-lg lg:grid-cols-12" aria-label="Preparador de café">
+      <div class="bg-amber-50 p-6 md:p-8 lg:col-span-5">
+        <form id="coffee-form">
+          <!-- JS inserta aquí fieldset, legend, label e input para TODOS los grupos. -->
+          <div id="option-groups" class="space-y-6"></div>
+          <button id="reset-button" class="mt-7 rounded-lg bg-amber-900 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-amber-950 focus:outline-none focus:ring-4 focus:ring-amber-300" type="button">Restablecer pedido</button>
+        </form>
+      </div>
+
+      <section class="flex min-h-[620px] flex-col items-center justify-between bg-amber-200 p-6 text-center md:p-8 lg:col-span-7" aria-live="polite">
+        <h2 class="text-2xl font-bold">Tu bebida</h2>
+        <div class="drink-stage flex w-full flex-col items-center justify-end">
+          <div id="cup" class="cup medium latte whole">
+            <div id="cream-layer" class="cream-layer hidden"></div>
+            <div class="foam-layer"></div>
+            <div class="milk-layer"></div>
+            <div class="coffee-layer"></div>
+          </div>
+          <div class="saucer"></div>
+        </div>
+        <div class="w-full max-w-md rounded-xl bg-white/70 p-5 shadow-sm">
+          <h3 id="drink-name" class="text-xl font-bold">Preparando interfaz...</h3>
+          <p id="milk-summary" class="mt-2"></p>
+          <p id="extras-summary"></p>
+          <p class="mt-4 text-xl">Total: <strong id="total-price">Calculando...</strong></p>
+        </div>
+      </section>
+    </section>
+
+    <section class="rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="prices-title">
+      <h2 id="prices-title" class="text-2xl font-bold">Referencia de precios (USD)</h2>
+      <p class="mt-2">Las bebidas tienen un precio base; los demás grupos muestran sus recargos. Todos los importes están expresados en USD.</p>
+      <!-- Desde md (768 px), md:grid-cols-2 muestra dos tarjetas por fila. JS genera tablas y filas. -->
+      <div id="price-reference" class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2"></div>
+    </section>
+  </main>
+
+  <footer class="bg-amber-950 px-4 py-6 text-center text-amber-100">
+    <p>Tutorial de HTML, Tailwind CSS y JavaScript vanilla. Play CDN es solo para aprendizaje, no para producción.</p>
+  </footer>
+  <!-- Se carga al final: los contenedores vacíos ya existen cuando JavaScript busca el DOM. -->
+  <script src="script.js"></script>
+</body>
+</html>
