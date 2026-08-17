@@ -16,8 +16,21 @@
   Las reglas mínimas también viven aquí: cada bebida declara `milkRule`. No se añaden reglas
   de tamaños ni jarabes porque el negocio no las necesita. El tipo del grupo determina si JS
   crea radios (una elección) o checkboxes (varias elecciones).
+
+  ----------------------------------------------------------------------------
+  DECLARACIONES: const POR DEFECTO, let SOLO CUANDO SE REASIGNA
+  ----------------------------------------------------------------------------
+
+  Este archivo declara con `const` salvo dos excepciones puntuales. `const` impide
+  reasignar el nombre, no modificar el contenido: un array `const` sigue admitiendo
+  `.push(...)` y un objeto `const` sigue admitiendo cambios en sus propiedades. Por eso
+  `catalog` es `const` aunque sea una estructura grande y anidada.
+
+  Las únicas dos variables `let` son acumuladores: `total` en calculateTotal y `classes`
+  en updateCup. Ambas cambian de valor mientras el programa se ejecuta, y ese es
+  exactamente el caso que justifica `let`.
 */
-var catalog = {
+const catalog = {
   groups: {
     drinks: {
       legend: "Bebida", inputName: "drink", inputType: "radio", priceLabel: "Precio base (USD)",
@@ -60,18 +73,18 @@ var catalog = {
 };
 
 /* Intl.NumberFormat conserva los precios como numbers para sumar y los convierte a USD al mostrar. */
-var usdFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const usdFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-var form = document.getElementById("coffee-form");
-var groupsContainer = document.getElementById("option-groups");
-var referenceContainer = document.getElementById("price-reference");
-var resetButton = document.getElementById("reset-button");
-var cup = document.getElementById("cup");
-var creamLayer = document.getElementById("cream-layer");
-var drinkName = document.getElementById("drink-name");
-var milkSummary = document.getElementById("milk-summary");
-var extrasSummary = document.getElementById("extras-summary");
-var totalPrice = document.getElementById("total-price");
+const form = document.getElementById("coffee-form");
+const groupsContainer = document.getElementById("option-groups");
+const referenceContainer = document.getElementById("price-reference");
+const resetButton = document.getElementById("reset-button");
+const cup = document.getElementById("cup");
+const creamLayer = document.getElementById("cream-layer");
+const drinkName = document.getElementById("drink-name");
+const milkSummary = document.getElementById("milk-summary");
+const extrasSummary = document.getElementById("extras-summary");
+const totalPrice = document.getElementById("total-price");
 
 /*
   FUNCIÓN: findOption
@@ -79,33 +92,31 @@ var totalPrice = document.getElementById("total-price");
   Parámetros: groupKey identifica el grupo y optionValue identifica la opción.
   Retorno: el objeto de opción encontrado, o undefined si no existe.
   Cuándo y efecto: cálculo, reglas y resumen la llaman; solo lee datos.
+
+  `.find(callback)` recorre el array y devuelve el PRIMER elemento cuyo callback
+  retorne true; si ninguno coincide devuelve undefined. Se detiene apenas encuentra la
+  coincidencia, a diferencia de `.forEach`, que siempre recorre la lista completa.
+  La función flecha `(option) => option.value === optionValue` no lleva llaves ni
+  `return`: cuando el cuerpo es una única expresión, su resultado se devuelve solo.
 */
 function findOption(groupKey, optionValue) {
-  var groups = catalog.groups;
-  var group = groups[groupKey];
-  var options = group.options;
-  var foundOption;
-  options.forEach(function (option) {
-    // Este callback recibe una opción, no retorna valor útil y guarda la coincidencia.
-    if (option.value === optionValue) foundOption = option;
-  });
-  return foundOption;
+  const options = catalog.groups[groupKey].options;
+  return options.find((option) => option.value === optionValue);
 }
 
 /* Devuelve el radio marcado del grupo indicado; solo consulta el formulario. */
 function getSelectedInput(inputName) {
-  return form.querySelector('input[name="' + inputName + '"]:checked');
+  return form.querySelector(`input[name="${inputName}"]:checked`);
 }
 
-/* Reúne en un array los checkboxes de extras marcados; no modifica el DOM. */
+/*
+  Reúne en un array los checkboxes de extras marcados; no modifica el DOM.
+  `querySelectorAll` devuelve un NodeList, que no es un array: admite `.forEach` pero no
+  métodos como `.map` o `.filter`. `Array.from(...)` produce un array de verdad con los
+  mismos nodos, y a partir de ahí queda disponible toda la caja de herramientas de array.
+*/
 function getSelectedExtraInputs() {
-  var selected = [];
-  var checkedInputs = form.querySelectorAll('input[name="extra"]:checked');
-  checkedInputs.forEach(function (input) {
-    // forEach llama este callback una vez por input; push lo añade al array exterior.
-    selected.push(input);
-  });
-  return selected;
+  return Array.from(form.querySelectorAll('input[name="extra"]:checked'));
 }
 
 /*
@@ -120,9 +131,9 @@ function getSelectedExtraInputs() {
   dataset guarda groupKey en data-group-key; muestra cómo asociar información propia a un nodo.
 */
 function createOptionControl(groupKey, group, option) {
-  var label = document.createElement("label");
+  const label = document.createElement("label");
   label.className = "flex cursor-pointer items-center gap-3 rounded-lg border border-amber-200 bg-white px-3 py-2 transition hover:border-amber-500 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
-  var input = document.createElement("input");
+  const input = document.createElement("input");
   input.className = "h-4 w-4 accent-amber-900 focus:ring-2 focus:ring-amber-400";
   input.type = group.inputType;
   input.name = group.inputName;
@@ -130,16 +141,17 @@ function createOptionControl(groupKey, group, option) {
   input.checked = option.initial === true;
   input.dataset.groupKey = groupKey;
 
-  var nameSpan = document.createElement("span");
+  const nameSpan = document.createElement("span");
   nameSpan.className = "flex-1";
   nameSpan.textContent = option.name;
   label.appendChild(input);
   label.appendChild(nameSpan);
 
   if (option.price > 0) {
-    var surcharge = document.createElement("span");
+    // Declarado con const dentro del if: solo existe dentro de este bloque.
+    const surcharge = document.createElement("span");
     surcharge.className = "text-sm font-semibold text-amber-800";
-    surcharge.textContent = "+" + usdFormatter.format(option.price);
+    surcharge.textContent = `+${usdFormatter.format(option.price)}`;
     label.appendChild(surcharge);
   }
   return label;
@@ -147,20 +159,20 @@ function createOptionControl(groupKey, group, option) {
 
 /* Crea todos los fieldset. Object.keys entrega las claves en el orden escrito en el catálogo. */
 function createOptionGroups() {
-  var groups = catalog.groups;
-  var groupKeys = Object.keys(groups);
-  groupKeys.forEach(function (groupKey) {
-    // Este callback crea e inserta un fieldset por grupo; no retorna valor útil.
-    var group = groups[groupKey];
-    var fieldset = document.createElement("fieldset");
-    var legend = document.createElement("legend");
-    var optionsBox = document.createElement("div");
+  const groups = catalog.groups;
+  const groupKeys = Object.keys(groups);
+  groupKeys.forEach((groupKey) => {
+    // Esta función flecha crea e inserta un fieldset por grupo; no retorna valor útil.
+    const group = groups[groupKey];
+    const fieldset = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    const optionsBox = document.createElement("div");
     fieldset.className = "m-0 border-0 p-0";
     legend.className = "mb-2 text-lg font-bold";
     legend.textContent = group.legend;
     optionsBox.className = "grid gap-2";
-    group.options.forEach(function (option) {
-      // Este callback delega la creación de cada control y lo inserta en orden.
+    group.options.forEach((option) => {
+      // Delega la creación de cada control y lo inserta en orden.
       optionsBox.appendChild(createOptionControl(groupKey, group, option));
     });
     fieldset.appendChild(legend);
@@ -171,18 +183,18 @@ function createOptionGroups() {
 
 /* Genera una tabla completa por grupo desde exactamente los mismos nombres y precios. */
 function createPriceReference() {
-  var groups = catalog.groups;
-  Object.keys(groups).forEach(function (groupKey) {
-    // Este callback crea una tarjeta de referencia; no retorna valor útil.
-    var group = groups[groupKey];
-    var card = document.createElement("div");
-    var table = document.createElement("table");
-    var caption = document.createElement("caption");
-    var head = document.createElement("thead");
-    var headRow = document.createElement("tr");
-    var nameHead = document.createElement("th");
-    var priceHead = document.createElement("th");
-    var body = document.createElement("tbody");
+  const groups = catalog.groups;
+  Object.keys(groups).forEach((groupKey) => {
+    // Esta función flecha crea una tarjeta de referencia; no retorna valor útil.
+    const group = groups[groupKey];
+    const card = document.createElement("div");
+    const table = document.createElement("table");
+    const caption = document.createElement("caption");
+    const head = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    const nameHead = document.createElement("th");
+    const priceHead = document.createElement("th");
+    const body = document.createElement("tbody");
     card.className = "overflow-x-auto rounded-xl border border-stone-200";
     table.className = "w-full border-collapse text-left text-sm";
     caption.className = "bg-amber-100 px-4 py-3 text-left text-base font-bold";
@@ -195,15 +207,15 @@ function createPriceReference() {
     headRow.appendChild(priceHead);
     head.appendChild(headRow);
 
-    group.options.forEach(function (option) {
-      // Este callback crea una fila por opción y siempre muestra el precio de referencia, incluido cero.
-      var row = document.createElement("tr");
-      var nameCell = document.createElement("td");
-      var priceCell = document.createElement("td");
+    group.options.forEach((option) => {
+      // Crea una fila por opción y siempre muestra el precio de referencia, incluido cero.
+      const row = document.createElement("tr");
+      const nameCell = document.createElement("td");
+      const priceCell = document.createElement("td");
       nameCell.className = "border-b border-stone-100 px-4 py-2";
       priceCell.className = "border-b border-stone-100 px-4 py-2 text-right tabular-nums";
       nameCell.textContent = option.name;
-      priceCell.textContent = usdFormatter.format(option.price) + " USD";
+      priceCell.textContent = `${usdFormatter.format(option.price)} USD`;
       row.appendChild(nameCell);
       row.appendChild(priceCell);
       body.appendChild(row);
@@ -221,12 +233,12 @@ function createPriceReference() {
   todo; las bebidas required deshabilitan none y recuperan whole cuando venían de none.
 */
 function updateMilkOptions(drinkValue) {
-  var drinkOption = findOption("drinks", drinkValue);
-  var milkRule = drinkOption.milkRule;
-  var milkInputs = form.querySelectorAll('input[name="milk"]');
-  var noMilkInput = form.querySelector('input[name="milk"][value="none"]');
-  var wholeMilkInput = form.querySelector('input[name="milk"][value="whole"]');
-  milkInputs.forEach(function (input) {
+  const drinkOption = findOption("drinks", drinkValue);
+  const milkRule = drinkOption.milkRule;
+  const milkInputs = form.querySelectorAll('input[name="milk"]');
+  const noMilkInput = form.querySelector('input[name="milk"][value="none"]');
+  const wholeMilkInput = form.querySelector('input[name="milk"][value="whole"]');
+  milkInputs.forEach((input) => {
     // Primero establece el estado común; las condiciones siguientes afinan la excepción none.
     input.disabled = milkRule === "noneOnly" && input.value !== "none";
   });
@@ -241,73 +253,84 @@ function updateMilkOptions(drinkValue) {
   }
 }
 
-/* Suma objetos de opción ya encontrados. Retorna un number y no toca la interfaz. */
+/*
+  Suma objetos de opción ya encontrados. Retorna un number y no toca la interfaz.
+  `total` es `let` porque acumula: su valor cambia en cada vuelta del recorrido.
+  `total += ...` abrevia `total = total + ...`.
+*/
 function calculateTotal(drinkOption, sizeOption, milkOption, extraOptions) {
-  var total = drinkOption.price + sizeOption.price + milkOption.price;
-  extraOptions.forEach(function (extraOption) {
-    // Cada callback añade un precio al acumulador total; no retorna valor útil.
-    total = total + extraOption.price;
+  let total = drinkOption.price + sizeOption.price + milkOption.price;
+  extraOptions.forEach((extraOption) => {
+    // Cada llamada añade un precio al acumulador total; no retorna valor útil.
+    total += extraOption.price;
   });
   return total;
 }
 
-/* Actualiza las clases del dibujo. Las excepciones de CSS protegen espresso y americano. */
+/*
+  Actualiza las clases del dibujo. Las excepciones de CSS protegen espresso y americano.
+  `classes` es la segunda variable `let`: el texto crece con `+=`. `.includes(valor)`
+  devuelve true o false directamente, y `!` invierte ese boolean.
+*/
 function updateCup(drinkValue, sizeValue, milkValue, extraValues) {
-  var classes = "cup " + sizeValue + " " + drinkValue;
-  if (milkValue !== "none") classes = classes + " " + milkValue;
-  if (extraValues.indexOf("extraShot") !== -1) classes = classes + " extra-shot";
-  if (extraValues.indexOf("vanilla") !== -1) classes = classes + " vanilla";
-  if (extraValues.indexOf("caramel") !== -1) classes = classes + " caramel";
+  let classes = `cup ${sizeValue} ${drinkValue}`;
+  if (milkValue !== "none") classes += ` ${milkValue}`;
+  if (extraValues.includes("extraShot")) classes += " extra-shot";
+  if (extraValues.includes("vanilla")) classes += " vanilla";
+  if (extraValues.includes("caramel")) classes += " caramel";
   cup.className = classes;
-  creamLayer.classList.toggle("hidden", extraValues.indexOf("whippedCream") === -1);
+  creamLayer.classList.toggle("hidden", !extraValues.includes("whippedCream"));
 }
 
 /* Muestra nombres obtenidos del catálogo; no intenta recuperarlos del texto generado en HTML. */
 function updateSummary(drinkOption, sizeOption, milkOption, extraOptions) {
-  drinkName.textContent = drinkOption.name + " " + sizeOption.name.toLowerCase();
-  milkSummary.textContent = milkOption.value === "none" ? milkOption.name : "Preparado con " + milkOption.name.toLowerCase();
-  var extraNames = [];
-  extraOptions.forEach(function (extraOption) {
-    // Este callback reúne nombres para join; no cambia aún el DOM.
-    extraNames.push(extraOption.name.toLowerCase());
-  });
-  extrasSummary.textContent = extraNames.length === 0 ? "Sin extras" : "Extras: " + extraNames.join(", ");
+  drinkName.textContent = `${drinkOption.name} ${sizeOption.name.toLowerCase()}`;
+  milkSummary.textContent = milkOption.value === "none"
+    ? milkOption.name
+    : `Preparado con ${milkOption.name.toLowerCase()}`;
+  // `.map` transforma cada opción en su nombre en minúsculas y devuelve un array nuevo.
+  const extraNames = extraOptions.map((extraOption) => extraOption.name.toLowerCase());
+  extrasSummary.textContent = extraNames.length === 0
+    ? "Sin extras"
+    : `Extras: ${extraNames.join(", ")}`;
 }
 
 /* Coordina una actualización completa cada vez que cambia un control. */
 function updateDrink() {
-  var drinkInput = getSelectedInput("drink");
+  const drinkInput = getSelectedInput("drink");
   updateMilkOptions(drinkInput.value);
-  var sizeInput = getSelectedInput("size");
-  var milkInput = getSelectedInput("milk");
-  var extraInputs = getSelectedExtraInputs();
-  var drinkOption = findOption("drinks", drinkInput.value);
-  var sizeOption = findOption("sizes", sizeInput.value);
-  var milkOption = findOption("milks", milkInput.value);
-  var extraOptions = [];
-  var extraValues = [];
-  extraInputs.forEach(function (input) {
-    // Convierte cada input seleccionado en su objeto de catálogo y conserva también su value.
-    extraOptions.push(findOption("extras", input.value));
-    extraValues.push(input.value);
-  });
-  var total = calculateTotal(drinkOption, sizeOption, milkOption, extraOptions);
+  const sizeInput = getSelectedInput("size");
+  const milkInput = getSelectedInput("milk");
+  const extraInputs = getSelectedExtraInputs();
+  const drinkOption = findOption("drinks", drinkInput.value);
+  const sizeOption = findOption("sizes", sizeInput.value);
+  const milkOption = findOption("milks", milkInput.value);
+  /*
+    Dos transformaciones encadenadas, cada una con un nombre que dice qué produce:
+    primero los values de los inputs y después, a partir de esos values, sus objetos
+    del catálogo. La versión anterior llenaba ambos arrays dentro de un mismo forEach;
+    separarlas cuesta un recorrido más sobre una lista de cuatro elementos como mucho,
+    y a cambio cada línea declara un único resultado en lugar de mezclar dos.
+  */
+  const extraValues = extraInputs.map((input) => input.value);
+  const extraOptions = extraValues.map((value) => findOption("extras", value));
+  const total = calculateTotal(drinkOption, sizeOption, milkOption, extraOptions);
   updateCup(drinkInput.value, sizeInput.value, milkInput.value, extraValues);
   updateSummary(drinkOption, sizeOption, milkOption, extraOptions);
-  totalPrice.textContent = usdFormatter.format(total) + " USD";
+  totalPrice.textContent = `${usdFormatter.format(total)} USD`;
 }
 
 /* Primero se genera el DOM. Después se buscan los inputs creados y se registran sus eventos. */
 createOptionGroups();
 createPriceReference();
-var optionInputs = form.querySelectorAll("input");
-optionInputs.forEach(function (input) {
-  // El callback se ejecuta ahora para registrar updateDrink; el navegador la llamará en cada change.
+const optionInputs = form.querySelectorAll("input");
+optionInputs.forEach((input) => {
+  // Se ejecuta ahora para registrar updateDrink; el navegador la llamará en cada change.
   input.addEventListener("change", updateDrink);
 });
 
-resetButton.addEventListener("click", function () {
-  // Este callback se llama al hacer clic: reset usa los checked iniciales generados desde catalog.
+resetButton.addEventListener("click", () => {
+  // Se llama al hacer clic: reset usa los checked iniciales generados desde catalog.
   form.reset();
   updateDrink();
 });
